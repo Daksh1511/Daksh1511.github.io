@@ -247,17 +247,12 @@
   });
   $("#jd-examples").append(...EXAMPLES.map(([n, t]) => el("button", { type: "button", class: "chip", text: n, onclick: () => { jd.value = t; updateCount(); analyze(); } })));
   $("#jd-example").addEventListener("click", () => { jd.value = EXAMPLES[0][1]; updateCount(); analyze(); });
-  const updateCount = () => { jd.setCustomValidity(""); $("#jd-count").textContent = `${jd.value.length.toLocaleString("en-US")} / 30,000`; };
+  const updateCount = () => { $("#jd-count").textContent = `${jd.value.length.toLocaleString("en-US")} / 30,000`; };
   jd.addEventListener("input", updateCount);
   $("#jd-clear").addEventListener("click", () => { jd.value = ""; updateCount(); state = null; session.jd = null; session.mode = null; save(); resultsSec.hidden = true; jd.focus(); });
   $("#jd-run").addEventListener("click", analyze);
   function analyze() {
-    if (!jd.value.trim()) {
-      jd.setCustomValidity("Enter a job description or a few skills to compare.");
-      jd.reportValidity();
-      return;
-    }
-    jd.setCustomValidity("");
+    if (!jd.value.trim()) { jd.focus(); return; }
     tab = "all";
     let a; try { a = engine.analyzeJD(jd.value); } catch (e) { toast(e.message || "Could not read that text"); return; }
     session.q = null; if (a.empty && !a.items.length) { state = null; showResults([el("h3", { text: "No recognized terms" }), el("p", { text: jd.value.trim() ? "Nothing in that text matched a term this portfolio tracks. Check the text, or try a shorter requirements list." : "Paste a job description above, or try an example." }), a.instructionLike ? el("p", { class: "note", text: `${a.instructionLike} line${a.instructionLike === 1 ? "" : "s"} looked like instructions to software and were ignored.` }) : null, exampleRow()], "jd"); return; }
@@ -269,10 +264,30 @@
   let tab = "all";
   function renderJD() {
     const ev = engine.evaluate(state.items), c = ev.counts, nodes = [];
-    nodes.push(el("h3", { text: engine.headline(c) }), el("p", { class: "note", text: "Each recognized skill counts once. Use the links below to see where I applied it." }));
-    nodes.push(el("div", { class: "countrow" }, [["s", ev.counts.supported, "have documented examples"], ["l", c.listed, "listed on the resume only"], ["u", c.unverified, "no documented example"], ["", state.review.length, "to review manually"]].map(([k, n, l]) => el("div", { class: "countbox " + k }, el("b", { text: String(n) }), el("span", { text: l })))));
-    const cats = ev.categories; if (cats.required || cats.preferred) nodes.push(el("p", { class: "note", text: `Detected as required: ${cats.required}. Preferred: ${cats.preferred}. Other mentions: ${cats.other}. Edit any term below.` }));
-    ev.orGroups.forEach(g => nodes.push(el("p", { class: "note", text: `${g.skills.join(" or ")}: ${g.anyCovered ? "at least one alternative has a documented example." : "no alternative has a documented example."}` })));
+    const summary = el("section", { class: "match-summary", "aria-labelledby": "match-summary-title" });
+    summary.append(el("div", { class: "summary-overview" },
+      el("span", { class: "summary-kicker", text: "What the posting asks for" }),
+      el("p", { class: "summary-fraction" }, el("strong", { text: String(c.supported) }), el("span", { text: " / " + c.recognized })),
+      el("h3", { id: "match-summary-title", text: c.recognized ? (c.supported === c.recognized ? "Examples for every recognized skill" : c.supported ? "Skills with documented examples" : "No skill examples found yet") : "No recognized skills yet" }),
+      el("p", { class: "summary-copy", text: c.recognized ? c.supported + " of " + c.recognized + " recognized skills have a project or work example. " + (c.listed ? c.listed + " appear on the resume without a dated example. " : "") + (c.unverified ? c.unverified + " have no example in the portfolio yet." : "") : "Try a sample description or edit the detected terms below." })
+    ));
+    const plot = el("div", { class: "coverage-plot", role: "group", "aria-label": "Skill evidence by job-description category" });
+    plot.append(el("h4", { text: "Evidence by requirement type" }), el("p", { class: "plot-hint", text: "Each bar shows which skills have work examples, appear on the resume, or need review." }));
+    plot.append(el("div", { class: "plot-legend", "aria-label": "Chart legend" },
+      ...[["supported", "Work or project example"], ["listed", "Resume only"], ["unverified", "No example found"]].map(([kind, label]) => el("span", { class: "legend-item" }, el("i", { class: "legend-swatch " + kind, "aria-hidden": "true" }), label))));
+    for (const [key, label] of [["required", "Required"], ["preferred", "Preferred"], ["other", "Also mentioned"]]) {
+      const group = ev.concepts.filter(x => x.category === key), total = group.length;
+      if (!total) continue;
+      const supported = group.filter(x => x.cls === "supported").length, listed = group.filter(x => x.cls === "listed").length, unverified = group.filter(x => x.cls === "unverified").length;
+      const row = el("div", { class: "coverage-row" });
+      row.append(el("div", { class: "coverage-row-label" }, el("span", { text: label }), el("strong", { text: String(total) })));
+      const bar = el("div", { class: "coverage-bar", role: "img", "aria-label": label + ": " + supported + " with work examples, " + listed + " on resume only, " + unverified + " without an example, " + total + " total" });
+      for (const [kind, count] of [["supported", supported], ["listed", listed], ["unverified", unverified]]) if (count) bar.append(el("span", { class: "bar-segment " + kind, style: "width:" + count / Math.max(total, 1) * 100 + "%", "aria-hidden": "true" }));
+      if (!total) bar.append(el("span", { class: "bar-empty", "aria-hidden": "true" }));
+      row.append(bar, el("span", { class: "coverage-count", text: supported + " / " + total + " examples" })); plot.append(row);
+    }
+    summary.append(plot); nodes.push(summary);
+    ev.orGroups.forEach(g => nodes.push(el("div", { class: "or-summary" }, el("strong", { text: "Alternative requirements" }), el("p", {}, el("b", { text: g.skills.join(" or ") }), " — " + (g.anyCovered ? "at least one alternative has a documented example." : "No alternative has a documented example yet.")))));
     // detected terms
     const termList = el("ul", { class: "termlist" }, state.items.map((it, idx) => {
       const selc = el("select", { "aria-label": "Category for " + it.skill }, [["required", "Required"], ["preferred", "Preferred"], ["other", "Other mention"]].map(([v, t]) => el("option", { value: v, text: t, selected: it.category === v })));
@@ -282,29 +297,41 @@
     const addIn = el("input", { type: "text", id: "add-term", list: "term-list", placeholder: "Add a term, e.g. SQL", "aria-label": "Add a term" });
     const dl = el("datalist", { id: "term-list" }, Object.keys(D.skills).map(k => el("option", { value: k })));
     const addBtn = el("button", { type: "button", class: "btn small", text: "Add", onclick: () => { const h = engine.match(addIn.value).hits[0]; if (!h) { toast("Not a recognized term"); return; } if (!state.items.some(i => i.skill === h.skill)) state.items.push({ skill: h.skill, category: "other", mentions: 1, excerpt: "Added by you", orGroup: null, years: null }); persistJD(); renderJD(); } });
-    nodes.push(el("div", { class: "rgroup" }, el("h3", { text: "Detected terms (edit freely)" }), termList, el("div", { class: "row" }, addIn, dl, addBtn)));
     if (state.setAside.length) nodes.push(el("div", { class: "rgroup" }, el("h3", { text: "Set aside" }), el("ul", { class: "termlist" }, state.setAside.map((x, idx) => el("li", { class: "term" }, el("span", { class: "nm", text: x.skill }), el("span", { class: "note", text: x.reason }), el("button", { type: "button", class: "linkbtn", text: "Restore", onclick: () => { state.items.push({ skill: x.skill, category: "other", mentions: 1, excerpt: x.excerpt, orGroup: null, years: null }); state.setAside.splice(idx, 1); persistJD(); renderJD(); } }), el("p", { class: "ex", text: "From: " + x.excerpt }))))));
     if (state.instructionLike) nodes.push(el("p", { class: "note", text: `${state.instructionLike} line${state.instructionLike === 1 ? "" : "s"} looked like instructions to software and were ignored. Pasted text is only ever read as plain text.` }));
     if (state.skippedSections && state.skippedSections.length) nodes.push(el("p", { class: "note", text: "Left out of the analysis: " + [...new Set(state.skippedSections)].join(", ") + "." }));
     // tabs
-    const tabs = [["all", "All"], ["experience", "Experience"], ["projects", "Projects"], ["coursework", "Coursework"], ["gaps", "Gaps"]];
-    nodes.push(el("div", { class: "tabs", role: "group", "aria-label": "Filter evidence" }, tabs.map(([k, t]) => el("button", { type: "button", "aria-pressed": String(tab === k), text: t, onclick: () => { tab = k; renderJD(); } }))));
+    const tabs = [["all", "All examples"], ["experience", "Experience"], ["projects", "Projects"], ["coursework", "Coursework"], ["gaps", "Skills to build"]];
+    nodes.push(el("section", { class: "evidence-section", "aria-labelledby": "evidence-heading" },
+      el("div", { class: "evidence-head" }, el("div", {}, el("p", { class: "summary-kicker", text: "Portfolio evidence" }), el("h3", { id: "evidence-heading", text: tab === "gaps" ? "Skills to build" : "Relevant work" })),
+        el("span", { class: "evidence-total", text: tab === "gaps" ? ev.concepts.filter(x => x.cls === "unverified").length + " skills" : ev.cards.length + " examples" })),
+      el("div", { class: "tabs", role: "group", "aria-label": "Filter evidence examples" }, tabs.map(([k, t]) => el("button", { type: "button", "aria-pressed": String(tab === k), text: t, onclick: () => { tab = k; renderJD(); } })))
+    ));
     const keep = x => tab === "all" || (tab === "experience" && x.card.evidence === "employment") || (tab === "projects" && /team|resume|archive/.test(x.card.evidence)) || (tab === "coursework" && x.card.evidence === "coursework");
     if (tab !== "gaps") {
       const top = ev.top.filter(keep);
-      if (top.length) nodes.push(el("div", { class: "rgroup" }, el("h3", { text: "Start with these" }), top.map(x => cardResult(x))));
       const rest = ev.cards.filter(x => keep(x) && !ev.top.includes(x));
-      if (rest.length) nodes.push(el("div", { class: "rgroup" }, el("h3", { text: "More evidence" }), rest.map(x => cardResult(x))));
-      if (!top.length && !rest.length) nodes.push(el("p", { class: "note", text: "No documented evidence in this view." }));
+      if (top.length || rest.length) nodes.push(el("div", { class: "evidence-cards" }, [...top, ...rest].map(cardResult)));
+      else nodes.push(el("p", { class: "empty-evidence", text: "No examples in this category yet. Try All examples to see the closest documented work." }));
+    } else if (!ev.concepts.some(x => x.cls === "unverified")) {
+      nodes.push(el("p", { class: "empty-evidence", text: "Every recognized term has at least one portfolio or resume example." }));
     }
-    nodes.push(el("div", { class: "rgroup" }, el("h3", { text: "Every concept, with its timeline" }), ev.concepts.filter(x => tab !== "gaps" || x.cls === "unverified").map(conceptRow)));
+    nodes.push(el("details", { class: "concept-details" }, el("summary", { text: "See skill-by-skill evidence · " + ev.concepts.length }), ev.concepts.filter(x => tab !== "gaps" || x.cls === "unverified").map(conceptRow)));
+    nodes.push(el("details", { class: "advanced-review" }, el("summary", { text: "Review detected terms · " + state.items.length }), el("p", { class: "note", text: "Adjust categories, remove false matches or add a recognized skill." }), termList, el("div", { class: "row" }, addIn, dl, addBtn)));
     if (state.review.length) nodes.push(el("div", { class: "rgroup rev" }, el("h3", { text: "Review manually" }), el("p", { class: "note", text: "Lines with no recognized term, lengths of experience, education or logistics. Edit a line and check it again if you like." }), state.review.map((r, idx) => { const inp = el("input", { type: "text", value: r.text, "aria-label": "Text to check", maxlength: 300 }); return el("div", { class: "res gap" }, el("p", { class: "src", text: r.kind[0].toUpperCase() + r.kind.slice(1) + " · " + r.note }), inp, el("button", { type: "button", class: "btn small", text: "Check this text", onclick: () => { const a2 = engine.analyzeJD(inp.value); let n = 0; a2.items.forEach(i => { if (!state.items.some(x => x.skill === i.skill)) { state.items.push(i); n++; } }); if (n) { persistJD(); renderJD(); } else toast("No new terms found"); } })); })));
     nodes.push(el("div", { class: "row" }, el("button", { type: "button", class: "btn", text: "Print these matches", onclick: () => { document.body.classList.add("printing-results"); window.print(); } }), el("button", { type: "button", class: "btn", text: "Clear and close", onclick: () => $("#jd-clear").click() })));
     nodes.push(el("p", { class: "privacy", text: "Your description stays in this browser. The printout includes matched terms and examples." }));
     showResults(nodes, "jd");
   }
   function cardResult(x) {
-    const c = x.card; return el("article", { class: "res" }, el("h4", {}, link(c.id, c.title, [])), el("p", { class: "src", text: `${engine.howUsed(c)} · ${c.when}` }), el("p", { text: "Why it matched: " + x.why + "." }), el("p", { class: "note", text: (c.summary.match(/[^.!?]+[.!?]/) || [c.summary])[0].trim() }));
+    const c = x.card;
+    const matches = [...new Set([...(x.required || []), ...(x.preferred || []), ...(x.other || [])])];
+    return el("article", { class: "res evidence-card" },
+      el("div", { class: "evidence-card-top" },
+        el("div", {}, el("span", { class: "evidence-type", text: c.evidence === "employment" ? "Work experience" : c.evidence === "coursework" ? "Coursework" : "Project" }), el("h4", {}, link(c.id, c.title, []))),
+        el("time", { class: "evidence-date", text: c.when })),
+      matches.length ? el("div", { class: "evidence-matches" }, el("span", { class: "match-label", text: "Matching skills" }), ...matches.slice(0, 5).map(skill => el("span", { class: "skill-pill", text: skill })), matches.length > 5 ? el("span", { class: "skill-pill extra-pill", text: "+" + (matches.length - 5) + " more" }) : null) : null,
+      el("p", { class: "evidence-description", text: (c.summary.match(/[^.!?]+[.!?]/) || [c.summary])[0].trim() }));
   }
   function conceptRow(x) {
     const label = x.cls === "supported" ? "Examples found" : x.cls === "listed" ? "Listed on resume" : "No documented example";
