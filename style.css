@@ -66,7 +66,6 @@ figcaption{font-size:.85rem;color:var(--muted);margin-top:.4rem;max-width:70ch}
 textarea{min-height:200px;resize:vertical;font-family:var(--sans);font-size:1rem}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:12px}.count{margin-left:auto;font:.8rem var(--mono);color:var(--muted)}
 .privacy{font-size:.88rem;color:var(--muted);margin-top:.8rem}
-fieldset.examples{border:1px dashed var(--rule);border-radius:8px;margin-top:10px}legend{font-weight:700;font-size:.85rem;padding:0 6px}
 #jd-examples{display:flex;flex-wrap:wrap;gap:8px}
 
 /* experience */
@@ -216,8 +215,9 @@ h1 span{color:var(--accent)}
 .hero .btn{min-height:52px}
 .hero .primary,#contact .primary{background:var(--accent);color:#120e13;border-color:var(--accent)}
 .hero .primary:hover,#contact .primary:hover{background:#ff9868;border-color:#ff9868}
-.secondary{color:#fff;border-color:#aeb7c680;background:#1521359e}
-.secondary:hover{background:#fff;color:var(--night)}
+#cta-match{display:inline-flex;align-items:center;justify-content:center;gap:14px;min-height:52px;padding:7px 20px;border:1px solid #ffffff65;background:#0c1a32d9;border-radius:18px;color:white;text-decoration:none;font-size:15px;font-weight:650;line-height:1.35}
+#cta-match strong{display:block;font-size:.84em;color:#ffab83;font-weight:650}
+#cta-match:hover,#cta-match:focus-visible{background:#182e51;border-color:#ffab83}
 .local{position:absolute;bottom:32px;right:var(--inset);font-size:13px;gap:6px;font-weight:590;text-shadow:0 1px 5px #000}
 .local time{margin-left:7px;border-left:1px solid #ffffff85;padding-left:13px;line-height:1.2}
 .local svg{width:16px}
@@ -275,10 +275,24 @@ select{padding:10px 34px 10px 17px;border-radius:24px;max-width:236px;text-overf
 .keyword:hover{color:#0b1932;background:#ffad84}
 #skills-listed summary{color:#ff976c;font-size:15px}
 #skills-listed .toolchips li{padding:3px 0;border:0;color:#d8e6fc;font-size:14px}
-#match{background:#e7eefb;border:0;border-radius:0;margin:0 calc(-1 * var(--inset)) 70px;padding:30px var(--inset)}
-#match .panel-sub{max-width:none;margin:0}
-#jd{margin-top:10px}
-#match-body{padding-top:24px}
+#match{background:#e7eefb;border:0;border-radius:0;margin:0 calc(-1 * var(--inset)) 70px;padding:clamp(40px,4vw,65px) var(--inset);display:grid;grid-template-columns:.85fr 1.15fr;gap:7%}
+#match .intro{color:#9e390e;font-size:15px;margin-bottom:10px}
+#match .panel-sub{color:#394c69;margin:15px 0 5px;max-width:42ch}
+#jd-example{min-height:44px;font-size:16px;font-weight:650}
+.jd-label{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.jd-label label{margin:0}
+#jd{display:block;min-height:150px;padding:15px 17px;line-height:1.55}
+#jd:focus{outline:3px solid #e6621c;outline-offset:2px}
+#match .row{margin-top:18px}
+#match .privacy{margin-bottom:0;font-size:13px;color:#43546f}
+#match .chip{border:1px solid #b9c9e0}
+@media(max-width:850px){
+ #match{grid-template-columns:1fr;gap:15px;padding-block:32px}
+ #match .panel-sub{max-width:60ch;font-size:15px;margin-top:10px}
+ #match .intro{margin-bottom:5px}
+ #match h2{font-size:clamp(26px,6vw,34px)}
+ #match .btn{font-size:14px;padding:10px 16px}
+}
 #results{border:1px solid var(--rule);padding:clamp(16px,3vw,42px)}
 #results .res{background:white}
 #results .tl svg{max-height:220px}
@@ -373,7 +387,7 @@ details>summary{min-height:42px;padding:9px 0;font-size:15px}
  .hero .cta{margin-top:22px;gap:9px}
  .local{bottom:17px;left:var(--inset);right:auto}
  .hero .btn{padding:12px 16px;min-height:47px;font-size:14px;gap:7px}
- .hero .secondary{background:#101e34}
+ #cta-match{font-size:14px;padding:7px 14px;min-height:47px;gap:8px;background:#101e34}
  .bar-inner{height:68px;gap:12px}
  .brand svg{width:28px}
  .brand{gap:6px}
@@ -399,10 +413,6 @@ details>summary{min-height:42px;padding:9px 0;font-size:15px}
  .stat{grid-template-columns:auto 1fr}
  .stat-n{font-size:24px}
  #skills .skill-matrix{display:block}
- #match .panel-head h2{font-size:21px}
- #match .panel-head{align-items:center}
- #match .panel-sub{font-size:15px}
- #match .panel-head button{flex-shrink:0}
  .role h3{font-size:21px}
  .role .meta{font-size:13px}
  .cta{gap:8px}
@@ -423,16 +433,23 @@ details>summary{min-height:42px;padding:9px 0;font-size:15px}
  .sorter select{width:108px;font-size:14px;min-height:44px;padding:9px 8px}
  .hero .btn{font-size:clamp(12px,3.17vw,14px);padding:11px 13px}
  .hero .btn svg{width:15px}
+ #cta-match{font-size:clamp(12px,3.17vw,14px);padding:7px 13px;border-radius:15px}
+ #cta-match svg{display:none}
+ #cta-match strong{font-size:11px}
  .intro:before{width:29px}
  #projects{padding-top:32px}
  .chip{padding:6px 10px}
  .stat .tag{font-size:12px}
  .panel-head{flex-wrap:wrap}
+ .countrow{grid-template-columns:repeat(2,1fr);gap:8px}
+ .countbox{padding:10px}
+ .countbox span{display:block;line-height:1.4;margin-top:5px}
  .project .bignums,.project .readout{grid-template-columns:1fr}
 }
+@media(max-width:355px){.hero .cta>*{width:100%;text-align:center}}
 @media(max-width:410px){
  .hero .btn{padding:10px 12px;gap:4px}
- .hero .secondary svg{display:none}
+ #cta-match{padding-inline:10px}
  .casebar .seg button{padding:8px 10px}
  .casebar .btn{padding:8px 10px}
 }

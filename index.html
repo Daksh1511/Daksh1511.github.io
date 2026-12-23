@@ -13,7 +13,7 @@
 <link rel="icon" href="assets/favicon.svg?v=2" type="image/svg+xml">
 <link rel="preload" href="assets/plus-jakarta.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="preload" href="assets/austin.jpg" as="image">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Daksh Manojkumar Prajapati","alternateName":"Daksh Prajapati","address":{"@type":"PostalAddress","addressLocality":"Austin","addressRegion":"TX","addressCountry":"US"},"alumniOf":[{"@type":"CollegeOrUniversity","name":"Indian Institute of Technology Goa"}],"sameAs":["https://www.linkedin.com/in/daksh-prajapati-499a491bb","https://github.com/Daksh1511"]}</script>
 </head>
 <body data-view="technical">
@@ -31,7 +31,7 @@
   <p class="intro">Data Scientist</p>
   <h1 id="h1">Daksh <br>Prajapati<span>.</span></h1>
   <p class="lede">I’ve worked on routing 5,000+ buses in Bengaluru. Now I’m studying business analytics at UT Austin, exploring how better forecasts can shape everyday decisions.</p>
-  <div class="cta"><a class="btn primary" href="#projects">Explore projects <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a><a class="btn secondary" href="#match" id="cta-match"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg> Match a job description</a></div>
+  <div class="cta"><a class="btn primary" href="#projects">Explore projects <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16m-6-6 6 6 6-6"/></svg></a><a href="#match" id="cta-match"><span><strong>For recruiters</strong>Paste a job description</span><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16m-6-6 6 6-6 6"/></svg></a></div>
  </div>
  <div class="local"><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10q0 5-8 12Q4 15 4 10a8 8 0 1 1 16 0z"/><circle cx="12" cy="10" r="2.5"/></svg> Austin, TX <time id="austin-clock"></time></div>
 </section>
@@ -185,14 +185,18 @@
       <noscript><p class="hint">Search and matching need JavaScript. Everything else on this page works without it.</p></noscript>
     </form></div><div class="skill-matrix"><div><h3>Modeling & forecasting</h3><button type="button" class="keyword" data-lookup="PyTorch">PyTorch</button><button type="button" class="keyword" data-lookup="Time series">Time series</button><button type="button" class="keyword" data-lookup="XGBoost">XGBoost</button><button type="button" class="keyword" data-lookup="Model evaluation">Model evaluation</button></div><div><h3>Search & language</h3><button type="button" class="keyword" data-lookup="NLP">NLP</button><button type="button" class="keyword" data-lookup="Embeddings">Embeddings</button><button type="button" class="keyword" data-lookup="Word2Vec">Word2Vec</button><button type="button" class="keyword" data-lookup="Information retrieval">Information retrieval</button></div><div><h3>Data systems</h3><button type="button" class="keyword" data-lookup="Python">Python</button><button type="button" class="keyword" data-lookup="SQL">SQL</button><button type="button" class="keyword" data-lookup="Snowflake">Snowflake</button><button type="button" class="keyword" data-lookup="Kedro">Kedro</button><button type="button" class="keyword" data-lookup="Docker">Docker</button></div><div><h3>Decision science</h3><button type="button" class="keyword" data-lookup="Optimization">Optimization</button><button type="button" class="keyword" data-lookup="Linear programming">Linear programming</button><button type="button" class="keyword" data-lookup="Simulation">Simulation</button><button type="button" class="keyword" data-lookup="Gurobi">Gurobi</button></div><details id="skills-listed"><summary>Other tools on my resume</summary><p>I’ve listed these tools on my resume but don’t have dated examples here.</p><ul class="toolchips"><li>AWS</li><li>BigQuery</li><li>C</li><li>Git</li><li>Graph neural networks</li><li>Keras</li><li>MongoDB</li><li>MySQL</li><li>Postman</li><li>Power BI</li><li>Tableau</li></ul></details></div></section>
 <section id="match" class="panel" aria-labelledby="match-h">
-  <div class="panel-head"><h2 id="match-h" tabindex="-1">Match a job description</h2><button type="button" class="btn small" id="match-toggle" aria-expanded="false" aria-controls="match-body">Open</button></div>
-  <p class="panel-sub">Paste a posting to compare requirements with my experience. Each match links to an example.</p>
-  <div id="match-body" hidden>
-    <label for="jd">Job description (up to 30,000 characters)</label>
-    <textarea id="jd" name="description" rows="6" maxlength="30000" spellcheck="false" placeholder="Paste the role summary, responsibilities and requirements. Remove names, emails or anything private first."></textarea>
-    <div class="row"><button type="button" class="btn primary" id="jd-run">Find evidence</button><button type="button" class="btn" id="jd-example">Try an example</button><button type="button" class="btn" id="jd-clear">Clear</button><span class="count" id="jd-count" aria-live="off">0 / 30,000</span></div>
-    <p class="privacy">Compared on this device. The text is not uploaded, not saved and not added to the address. Only the terms you keep are remembered for this tab’s session.</p>
-    <fieldset class="examples"><legend>Examples</legend><div id="jd-examples"></div></fieldset>
+  <div class="match-intro">
+    <p class="intro">For recruiters</p>
+    <h2 id="match-h">Hiring for a role?</h2>
+    <p class="panel-sub">Type or paste your job description to see where I’ve used the skills you need. Follow each match to a project or work example, with dates where available.</p>
+    <button type="button" class="linkbtn" id="jd-example">Try an example</button>
+  </div>
+  <div id="match-body">
+    <div class="jd-label"><label for="jd">Job description</label><span class="count" id="jd-count">0 / 30,000</span></div>
+    <textarea id="jd" name="description" rows="5" maxlength="30000" spellcheck="false" autocomplete="off" aria-describedby="jd-privacy" placeholder="Type or paste a job description, or list a few skills like Python, SQL and forecasting…"></textarea>
+    <div class="row"><button type="button" class="btn primary" id="jd-run">See matching work <span aria-hidden="true">→</span></button><button type="button" class="btn" id="jd-clear">Clear</button></div>
+    <p class="privacy" id="jd-privacy">Your description stays in your browser. This tab remembers the matching criteria.</p>
+    <details class="examples"><summary>More sample descriptions</summary><div id="jd-examples"></div></details>
   </div>
 </section>
 <section id="results" class="panel" aria-labelledby="results-h" hidden>
@@ -285,5 +289,5 @@
 </section>
 </main>
 <footer class="foot"><p>Daksh Prajapati · Austin, Texas · <a href="#top">Back to top</a></p><p class="small">Austin skyline illustration created with AI.</p></footer>
-<script src="data.js"></script><script src="engine.js"></script><script src="charts.js"></script><script src="app.js?v=2"></script>
+<script src="data.js"></script><script src="engine.js"></script><script src="charts.js"></script><script src="app.js?v=3"></script>
 </body></html>

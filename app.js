@@ -230,18 +230,35 @@
     ["Negation", "No Spark experience required. We use JavaScript. Familiarity with Java is a plus."],
     ["Unverified terms", "dbt, Airflow, causal inference, credit underwriting."]
   ];
-  const jd = $("#jd"), mBody = $("#match-body"), mToggle = $("#match-toggle");
+  const jd = $("#jd");
   let state = null; // {items, setAside, review, skipped, instructionLike}
-  function openMatch(focus = true) { mBody.hidden = false; mToggle.setAttribute("aria-expanded", "true"); mToggle.textContent = "Close"; $("#match").scrollIntoView({ behavior: reduced ? "auto" : "smooth",block:"start" }); if (focus) jd.focus({ preventScroll: true }); }
-  mToggle.addEventListener("click", () => { if (mBody.hidden) openMatch(); else { mBody.hidden = true; mToggle.setAttribute("aria-expanded", "false"); mToggle.textContent = "Open"; } });
-  $("#cta-match").addEventListener("click", e => { e.preventDefault(); openMatch(); history.replaceState(null, "", "#match"); });
+  function openMatch(focus = true) {
+    $("#match").scrollIntoView({ behavior: "instant", block: "start" });
+    if (focus) {
+      jd.focus({ preventScroll: true });
+      jd.scrollIntoView({ behavior: "instant", block: "nearest" });
+    }
+  }
+  $("#cta-match").addEventListener("click", e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    if (location.hash !== "#match") history.pushState(null, "", "#match");
+    openMatch();
+  });
   $("#jd-examples").append(...EXAMPLES.map(([n, t]) => el("button", { type: "button", class: "chip", text: n, onclick: () => { jd.value = t; updateCount(); analyze(); } })));
   $("#jd-example").addEventListener("click", () => { jd.value = EXAMPLES[0][1]; updateCount(); analyze(); });
-  const updateCount = () => { $("#jd-count").textContent = `${jd.value.length.toLocaleString("en-US")} / 30,000`; };
+  const updateCount = () => { jd.setCustomValidity(""); $("#jd-count").textContent = `${jd.value.length.toLocaleString("en-US")} / 30,000`; };
   jd.addEventListener("input", updateCount);
   $("#jd-clear").addEventListener("click", () => { jd.value = ""; updateCount(); state = null; session.jd = null; session.mode = null; save(); resultsSec.hidden = true; jd.focus(); });
   $("#jd-run").addEventListener("click", analyze);
   function analyze() {
+    if (!jd.value.trim()) {
+      jd.setCustomValidity("Enter a job description or a few skills to compare.");
+      jd.reportValidity();
+      return;
+    }
+    jd.setCustomValidity("");
+    tab = "all";
     let a; try { a = engine.analyzeJD(jd.value); } catch (e) { toast(e.message || "Could not read that text"); return; }
     session.q = null; if (a.empty && !a.items.length) { state = null; showResults([el("h3", { text: "No recognized terms" }), el("p", { text: jd.value.trim() ? "Nothing in that text matched a term this portfolio tracks. Check the text, or try a shorter requirements list." : "Paste a job description above, or try an example." }), a.instructionLike ? el("p", { class: "note", text: `${a.instructionLike} line${a.instructionLike === 1 ? "" : "s"} looked like instructions to software and were ignored.` }) : null, exampleRow()], "jd"); return; }
     state = a; persistJD(); renderJD(); 
@@ -252,7 +269,7 @@
   let tab = "all";
   function renderJD() {
     const ev = engine.evaluate(state.items), c = ev.counts, nodes = [];
-    nodes.push(el("h3", { text: engine.headline(c) }), el("p", { class: "note", text: "Counts are unique recognized concepts in the pasted text. They describe where evidence exists. They are not a fit score, a ranking of candidates or a prediction." }));
+    nodes.push(el("h3", { text: engine.headline(c) }), el("p", { class: "note", text: "Each recognized skill counts once. Use the links below to see where I applied it." }));
     nodes.push(el("div", { class: "countrow" }, [["s", ev.counts.supported, "have documented examples"], ["l", c.listed, "listed on the resume only"], ["u", c.unverified, "no documented example"], ["", state.review.length, "to review manually"]].map(([k, n, l]) => el("div", { class: "countbox " + k }, el("b", { text: String(n) }), el("span", { text: l })))));
     const cats = ev.categories; if (cats.required || cats.preferred) nodes.push(el("p", { class: "note", text: `Detected as required: ${cats.required}. Preferred: ${cats.preferred}. Other mentions: ${cats.other}. Edit any term below.` }));
     ev.orGroups.forEach(g => nodes.push(el("p", { class: "note", text: `${g.skills.join(" or ")}: ${g.anyCovered ? "at least one alternative has a documented example." : "no alternative has a documented example."}` })));
@@ -283,7 +300,7 @@
     nodes.push(el("div", { class: "rgroup" }, el("h3", { text: "Every concept, with its timeline" }), ev.concepts.filter(x => tab !== "gaps" || x.cls === "unverified").map(conceptRow)));
     if (state.review.length) nodes.push(el("div", { class: "rgroup rev" }, el("h3", { text: "Review manually" }), el("p", { class: "note", text: "Lines with no recognized term, lengths of experience, education or logistics. Edit a line and check it again if you like." }), state.review.map((r, idx) => { const inp = el("input", { type: "text", value: r.text, "aria-label": "Text to check", maxlength: 300 }); return el("div", { class: "res gap" }, el("p", { class: "src", text: r.kind[0].toUpperCase() + r.kind.slice(1) + " · " + r.note }), inp, el("button", { type: "button", class: "btn small", text: "Check this text", onclick: () => { const a2 = engine.analyzeJD(inp.value); let n = 0; a2.items.forEach(i => { if (!state.items.some(x => x.skill === i.skill)) { state.items.push(i); n++; } }); if (n) { persistJD(); renderJD(); } else toast("No new terms found"); } })); })));
     nodes.push(el("div", { class: "row" }, el("button", { type: "button", class: "btn", text: "Print these matches", onclick: () => { document.body.classList.add("printing-results"); window.print(); } }), el("button", { type: "button", class: "btn", text: "Clear and close", onclick: () => $("#jd-clear").click() })));
-    nodes.push(el("p", { class: "privacy", text: "Compared on this device. Nothing was uploaded or saved. Printing shows terms and evidence, not the pasted text." }));
+    nodes.push(el("p", { class: "privacy", text: "Your description stays in this browser. The printout includes matched terms and examples." }));
     showResults(nodes, "jd");
   }
   function cardResult(x) {
