@@ -1,0 +1,9 @@
+#benchmarks{padding-top:40px;border-top:1px solid var(--rule)}
+.bench-list{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.bench{background:#101f39;color:#fff;text-decoration:none;border-radius:17px;display:grid;grid-template-rows:3.4em auto 1fr;padding:clamp(18px,2vw,28px);line-height:1.45}
+.bench:hover{background:#1d3458;color:white}
+.bench span:first-child{font-weight:650;font-size:16px}
+.bench strong{color:var(--stripe);font-size:clamp(35px,3.4vw,51px);letter-spacing:-.04em;line-height:1.25;margin:10px 0}
+.bench span:last-child{font-size:15px;color:#d3dcec}
+@media(max-width:1020px){.bench-list{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:550px){.bench-list{grid-template-columns:1fr;gap:12px}.bench{grid-template-rows:auto;padding:20px}.bench strong{margin:5px 0}}
