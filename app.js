@@ -88,15 +88,38 @@
   $$("[data-view-btn]").forEach(b => b.addEventListener("click", () => setView(b.dataset.viewBtn)));
   setView(session.view || "quick");
 
+  // The gallery and the full article share one permanent URL per project.
+  const gallery = $("#gallery"), studies = $("#studies");
+  const covers = new Map($$("[data-case]").map(a => [a.dataset.case, a]));
+  function organize() {
+    for (const article of $$(".project", list)) gallery.append(covers.get(article.id));
+  }
+  function showStudy(article) {
+    studies.classList.toggle("is-open", !!article);
+    gallery.hidden = !!article;
+    for (const project of defaultOrder) project.classList.toggle("is-current", project === article);
+    $(".sorter").hidden = !!article;
+    lensBox.hidden = !!article || !lensSel.value;
+    $("#proj-h").textContent = article ? "Project study" : "Selected projects";
+  }
+  $("#return-work").addEventListener("click", () => {
+    const active = $(".is-current", list);
+    history.pushState(null, "", "#projects");
+    showStudy(null);
+    const tile = active && covers.get(active.id);
+    if (tile) { tile.focus({preventScroll:true}); tile.scrollIntoView({block:"center"}); }
+  });
+
   const lensSel = $("#lens"), lensBox = $("#lens-box"), list = $("#project-list"); lensSel.disabled = false;
   const defaultOrder = $$(".project", list);
   function applyLens(id) {
     session.lens = id || null; save(); lensSel.value = id || "";
     $$(".lens-reason").forEach(p => { p.hidden = true; p.textContent = ""; });
     const L = C.lenses.find(l => l.id === id);
-    if (!L) { defaultOrder.forEach(p => list.append(p)); lensBox.hidden = true; lensBox.replaceChildren(); return; }
-    const rank = pid => { const a = L.lead.indexOf(pid); if (a >= 0) return a; const b = L.next.indexOf(pid); if (b >= 0) return 10 + b; return 100 + +cardById[pid].id.length * 0 + defaultOrder.findIndex(p => p.id === pid); };
+    if (!L) { defaultOrder.forEach(p => list.append(p)); organize(); lensBox.hidden = true; lensBox.replaceChildren(); return; }
+    const rank = pid => { const a = L.lead.indexOf(pid); if (a >= 0) return a; const b = L.next.indexOf(pid); if (b >= 0) return 10 + b; return 100 + defaultOrder.findIndex(p => p.id === pid); };
     [...defaultOrder].sort((a, b) => rank(a.id) - rank(b.id)).forEach(p => list.append(p));
+    organize();
     defaultOrder.forEach(p => { const r = L.reasons[p.id]; const rp = $(".lens-reason", p); if (r && rp && (L.lead.includes(p.id) || L.next.includes(p.id))) { rp.textContent = "For this role: " + r; rp.hidden = false; } });
     const li = (pid, tag) => el("li", {}, el("a", { href: "#" + pid }, cardById[pid].title), L.reasons[pid] ? " — " + L.reasons[pid] : "");
     lensBox.replaceChildren(el("p", { class: "q", text: L.leadin }), el("p", { class: "txt", text: "Start here" }), el("ol", {}, L.lead.map(li)), el("p", { class: "txt", text: "Then" }), el("ul", {}, L.next.map(li)), el("p", { class: "bnd", text: "Worth explaining: " + L.boundary }));
@@ -120,7 +143,12 @@
     if (location.hash !== "#results") history.pushState({ r: 1 }, "", "#results");
     $("#results-h").focus({ preventScroll: true }); resultsSec.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" });
   }
-  $("#results-close").addEventListener("click", () => { resultsSec.hidden = true; session.mode = null; session.q = null; save(); $("#q").focus(); });
+  $("#results-close").addEventListener("click", () => {
+    const wasJD = session.mode === "jd";
+    resultsSec.hidden = true; session.mode = null; session.q = null; save();
+    history.replaceState(null, "", wasJD ? "#match" : "#skills");
+    if(wasJD) openMatch(); else $("#q").focus();
+  });
 
   /* ---------- single search ---------- */
   const qIn = $("#q"), sugg = $("#suggest"), form = $("#searchform");
@@ -141,10 +169,10 @@
   qIn.addEventListener("blur", () => setTimeout(closeSug, 120));
   form.addEventListener("submit", e => { e.preventDefault(); closeSug(); runSearch(qIn.value); });
   $$("[data-example-q]").forEach(b => b.addEventListener("click", () => { qIn.value = b.dataset.exampleQ; runSearch(b.dataset.exampleQ); }));
-  $("#open-search").addEventListener("click", () => { $("#top").scrollIntoView({ behavior: reduced ? "auto" : "smooth" }); qIn.focus({ preventScroll: true }); });
+  $("#open-search").addEventListener("click", () => { $("#skills").scrollIntoView({ behavior: reduced ? "auto" : "smooth" }); qIn.focus({ preventScroll: true }); });
   document.addEventListener("keydown", e => {
     const t = e.target, typing = t && (t.matches("input,textarea,select") || t.isContentEditable);
-    if ((e.key === "/" && !typing && !e.ctrlKey && !e.metaKey) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); $("#top").scrollIntoView({ behavior: "auto" }); qIn.focus(); qIn.select(); }
+    if ((e.key === "/" && !typing && !e.ctrlKey && !e.metaKey) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); $("#skills").scrollIntoView({ behavior: "auto" }); qIn.focus(); qIn.select(); }
   });
 
   const link = (id, text, terms) => el("a", { href: "#" + id, onclick: () => { pendingHL = { terms: terms || [] }; } }, text);
@@ -204,7 +232,7 @@
   ];
   const jd = $("#jd"), mBody = $("#match-body"), mToggle = $("#match-toggle");
   let state = null; // {items, setAside, review, skipped, instructionLike}
-  function openMatch(focus = true) { mBody.hidden = false; mToggle.setAttribute("aria-expanded", "true"); mToggle.textContent = "Close"; $("#match").scrollIntoView({ behavior: reduced ? "auto" : "smooth" }); if (focus) jd.focus({ preventScroll: true }); }
+  function openMatch(focus = true) { mBody.hidden = false; mToggle.setAttribute("aria-expanded", "true"); mToggle.textContent = "Close"; $("#match").scrollIntoView({ behavior: reduced ? "auto" : "smooth",block:"start" }); if (focus) jd.focus({ preventScroll: true }); }
   mToggle.addEventListener("click", () => { if (mBody.hidden) openMatch(); else { mBody.hidden = true; mToggle.setAttribute("aria-expanded", "false"); mToggle.textContent = "Open"; } });
   $("#cta-match").addEventListener("click", e => { e.preventDefault(); openMatch(); history.replaceState(null, "", "#match"); });
   $("#jd-examples").append(...EXAMPLES.map(([n, t]) => el("button", { type: "button", class: "chip", text: n, onclick: () => { jd.value = t; updateCount(); analyze(); } })));
@@ -280,15 +308,23 @@
   /* ---------- router: reveal, focus, highlight ---------- */
   function go(id, terms) { pendingHL = { terms: terms || [] }; if (location.hash === "#" + id) route(); else location.hash = "#" + id; }
   function route() {
-    const id = decodeURIComponent(location.hash.slice(1)); if (!id) return;
+    let id;
+    try { id = decodeURIComponent(location.hash.slice(1)); } catch { return; }
+    if (!id) { showStudy(null); return; }
+    const target = document.getElementById(id);
+    if (target?.closest(".project")) showStudy(target.closest(".project"));
+    else if (id === "projects" || id === "top") showStudy(null);
+    if (target?.matches("details")) target.open = true;
+    if (target?.matches(".mini")) target.querySelector("details")?.setAttribute("open", "");
+
     if (id === "match") { openMatch(false); return; }
     if (id === "results") { if (resultsSec.hidden) restoreResults(); return; }
     const t = document.getElementById(id); if (!t) return;
     if (t.closest("#arch-list") && t.hidden) { aq.value = ""; filterArchive(); }
     if (t.closest(".tech-only") && document.body.dataset.view === "quick") setView("technical");
     let p = t.parentElement; while (p) { if (p.tagName === "DETAILS") p.open = true; p = p.parentElement; }
-    const head = t.matches("h1,h2,h3,h4") ? t : $("h1,h2,h3,h4", t) || t;
-    head.setAttribute("tabindex", "-1"); t.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); head.focus({ preventScroll: true });
+    const head = t.querySelector(":scope > details > summary") && t.matches(".mini") ? t.querySelector("summary") : t.matches("h1,h2,h3,h4") ? t : $("h1,h2,h3,h4", t) || t;
+    if (head.tagName !== "SUMMARY") head.setAttribute("tabindex", "-1"); (t.matches(".project") ? studies : t).scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }); head.focus({ preventScroll: true });
     if (pendingHL) { const terms = pendingHL.terms; pendingHL = null; setTimeout(() => flashIn(t, terms), reduced ? 0 : 350); }
   }
   window.addEventListener("hashchange", route);
@@ -299,6 +335,25 @@
     if (session.mode === "jd" && session.jd && session.jd.length) { state = { items: session.jd.map(i => ({ ...i, excerpt: "" })), setAside: [], review: [], skippedSections: [], instructionLike: 0 }; renderJD(); }
     else if (session.mode === "single" && session.q) { qIn.value = session.q; runSearch(session.q); }
   }
+  $$("[data-lookup]").forEach(button => button.addEventListener("click", () => {
+    qIn.value = button.dataset.lookup;
+    closeSug();
+    runSearch(qIn.value);
+  }));
+  const clock = $("#austin-clock");
+  const local = new Intl.DateTimeFormat("en-US", {timeZone:"America/Chicago",hour:"numeric",minute:"2-digit",timeZoneName:"short"});
+  const updateClock = () => { clock.textContent = local.format(new Date()); };
+  updateClock();
+  setInterval(updateClock, 15000);
+  const bar = $("#topbar");
+  const scrollStyle = () => bar.classList.toggle("solid", scrollY > 26);
+  scrollStyle(); addEventListener("scroll",scrollStyle,{passive:true});
+  document.addEventListener("keydown",e=>{
+    if(e.key === "Escape" && nav.classList.contains("open")){menuBtn.click();menuBtn.focus()}
+  });
+  document.addEventListener("click",e=>{
+    if(nav.classList.contains("open") && !nav.contains(e.target) && !menuBtn.contains(e.target))menuBtn.click()
+  });
   updateCount(); filterArchive();
   if (window.PortfolioCharts) window.PortfolioCharts.init();
   if (history.scrollRestoration) history.scrollRestoration = "auto";
